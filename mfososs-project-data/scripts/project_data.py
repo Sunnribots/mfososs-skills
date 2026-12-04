@@ -111,8 +111,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", default="default", help="独立的本地密钥配置名")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("connect", "forget", "projects", "skills"):
+    for name in ("connect", "forget", "projects"):
         commands.add_parser(name)
+    commands.add_parser("skills").add_argument("menu", nargs="?", help="菜单 ID，不填时列出分类")
+    query = commands.add_parser("query", help="执行已登记的项目只读查询")
+    query.add_argument("project_id")
+    query.add_argument("menu")
+    query.add_argument("operation")
+    query.add_argument("--params", default="{}", help="操作参数 JSON 对象")
     for name in ("vehicles", "cleanliness"):
         commands.add_parser(name).add_argument("project_id")
     args = parser.parse_args(argv)
@@ -139,7 +145,21 @@ def main(argv=None):
         if not re.fullmatch(r"[\w-]+", args.project_id, re.ASCII):
             parser.error("请使用 projects 返回的项目 ID")
         endpoint += "/" + quote(args.project_id, safe="") + "/" + args.command
-    print(json.dumps(api(endpoint, token), ensure_ascii=False, indent=2))
+    params = None
+    if args.command == "skills" and args.menu:
+        if not re.fullmatch(r"[a-z_]+", args.menu):
+            parser.error("请使用目录返回的菜单 ID")
+        endpoint += "/" + args.menu
+    if args.command == "query":
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", args.project_id) or not all(
+            re.fullmatch(r"[a-z_]+", part) for part in (args.menu, args.operation)
+        ):
+            parser.error("请使用目录返回的项目、菜单和操作 ID")
+        params = json.loads(args.params)
+        if not isinstance(params, dict):
+            parser.error("--params 必须为 JSON 对象")
+        endpoint = "/projects/" + args.project_id + "/skills/" + args.menu + "/" + args.operation
+    print(json.dumps(api(endpoint, token, params), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
