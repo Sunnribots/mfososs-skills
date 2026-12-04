@@ -111,7 +111,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", default="default", help="独立的本地密钥配置名")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("connect", "forget", "projects"):
+    for name in ("connect", "forget", "projects", "skills"):
         commands.add_parser(name)
     for name in ("vehicles", "cleanliness"):
         commands.add_parser(name).add_argument("project_id")
@@ -134,8 +134,8 @@ def main(argv=None):
         api("/projects", token)
         print("已连接，可继续查询项目。")
         return
-    endpoint = "/projects"
-    if args.command != "projects":
+    endpoint = "/skills" if args.command == "skills" else "/projects"
+    if args.command in ("vehicles", "cleanliness"):
         if not re.fullmatch(r"[\w-]+", args.project_id, re.ASCII):
             parser.error("请使用 projects 返回的项目 ID")
         endpoint += "/" + quote(args.project_id, safe="") + "/" + args.command
